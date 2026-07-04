@@ -1,0 +1,31 @@
+# Automatic parish reminders - free, runs on GitHub Actions (no server).
+# This is the ONLY file needed in this repo (path: .github/workflows/reminders.yml).
+# It fetches the reminder script from the parish site at run time.
+# Add three secrets in Settings > Secrets and variables > Actions:
+#   ONESIGNAL_APP_ID, ONESIGNAL_API_KEY, ICS_URL
+
+name: Parish reminders
+
+on:
+  schedule:
+    - cron: "0 11 * * *"
+  workflow_dispatch: {}
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Get the reminder script
+        run: curl -fsSL https://sts-constantine-helen.netlify.app/calendar-reminders.js -o calendar-reminders.js
+      - name: Schedule reminders from the parish calendar
+        run: node calendar-reminders.js
+        env:
+          ONESIGNAL_APP_ID:    ${{ secrets.ONESIGNAL_APP_ID }}
+          ONESIGNAL_API_KEY:   ${{ secrets.ONESIGNAL_API_KEY }}
+          ICS_URL:             ${{ secrets.ICS_URL }}
+          REMIND_HOURS_BEFORE: "15"
+          WINDOW_DAYS:         "8"
+          TZ_NAME:             "America/Chicago"
